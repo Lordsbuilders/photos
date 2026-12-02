@@ -85,8 +85,7 @@
     <div class="card hide" id="progress">
       <div class="row"><strong id="sending">Sending</strong><span id="count"></span></div>
       <div class="bar"><div id="fill"></div></div>
-      <div style="margin-top:10px;font-weight:700;font-size:17px">Please keep this page open until it says <span style="color:var(--green)">Thanks</span>.</div>
-      <div class="sub" style="font-size:15px;margin-top:4px" id="eta">A few seconds per photo. Wifi is fastest.</div>
+      <div class="sub" style="font-size:15px;margin-top:8px">Keep this page open until it says done. Wifi is fastest.</div>
     </div>
 
     <div class="done hide" id="doneBox"></div>
@@ -110,7 +109,6 @@
       <div class="grid" id="grid"></div>
     </div>
   </section>
-  <a href="leader.html" style="align-self:center;margin-top:24px;color:var(--muted);font-size:15px;font-weight:700">Leaders</a>
 </main>
 
 
@@ -203,10 +201,7 @@
   function paint() {
     const done = items.filter(it => it.done || it.failed).length;
     $('sending').textContent = busy ? 'Sending ' + items.length + (items.length === 1 ? ' photo' : ' photos') : 'Done';
-    $('count').textContent = done + ' of ' + items.length;
-    const left = items.length - done;
-    if (busy && left > 0) $('eta').textContent = 'About ' + Math.max(1, Math.ceil(left * 3 / 60)) + ' min left. A few seconds per photo. Wifi is fastest.';
-    else if (!busy) $('eta').textContent = '';
+    $('count').textContent = done + ' done';
     $('fill').style.width = (items.length ? Math.round(100 * done / items.length) : 0) + '%';
   }
 
@@ -231,7 +226,7 @@
         paint();
       }
     };
-    await Promise.all([worker(), worker(), worker()]);
+    await Promise.all([worker(), worker()]);
     busy = false; paint();
     try { if (wake) wake.release(); } catch (e) {}
     $('pickLabel').textContent = 'Add more';
@@ -279,27 +274,10 @@
     return null;
   }
 
-  const SMALL = 7 * 1024 * 1024; // photos under this size go in one trip
-
   async function sendOne(it) {
     const file = it.file;
     const taken = await photoDate(file);
     const meta = { name: file.name, type: file.type, size: file.size, lastModified: taken || file.lastModified, sender: name, batch: batch, tag: it.tag };
-    if (file.size <= SMALL) {
-      let tries = 0;
-      while (true) {
-        try {
-          const b64 = await readChunk(file);
-          const r = await run('uploadSmall', meta, b64);
-          it.fileId = r.id;
-          if (it.tag !== meta.tag) await run('setFileTag', it.fileId, it.tag).catch(() => {}); // tagged while sending
-          return;
-        } catch (e) {
-          if (++tries > 3) throw e;
-          await new Promise(w => setTimeout(w, 1500 * tries));
-        }
-      }
-    }
     const start = await run('startUpload', meta);
     let pos = 0, tries = 0, result = null;
     while (!result) {
