@@ -85,7 +85,8 @@
     <div class="card hide" id="progress">
       <div class="row"><strong id="sending">Sending</strong><span id="count"></span></div>
       <div class="bar"><div id="fill"></div></div>
-      <div class="sub" style="font-size:15px;margin-top:8px">Keep this page open until it says done. Wifi is fastest.</div>
+      <div style="margin-top:10px;font-weight:700;font-size:17px">Please keep this page open until it says <span style="color:var(--green)">Thanks</span>.</div>
+      <div class="sub" style="font-size:15px;margin-top:4px" id="eta">A few seconds per photo. Wifi is fastest.</div>
     </div>
 
     <div class="done hide" id="doneBox"></div>
@@ -202,7 +203,10 @@
   function paint() {
     const done = items.filter(it => it.done || it.failed).length;
     $('sending').textContent = busy ? 'Sending ' + items.length + (items.length === 1 ? ' photo' : ' photos') : 'Done';
-    $('count').textContent = done + ' done';
+    $('count').textContent = done + ' of ' + items.length;
+    const left = items.length - done;
+    if (busy && left > 0) $('eta').textContent = 'About ' + Math.max(1, Math.ceil(left * 3 / 60)) + ' min left. A few seconds per photo. Wifi is fastest.';
+    else if (!busy) $('eta').textContent = '';
     $('fill').style.width = (items.length ? Math.round(100 * done / items.length) : 0) + '%';
   }
 
